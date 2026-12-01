@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FifoPnl/FifoPnl.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FifoPnl.Tests/FifoPnl.Tests.csproj" />
+  </Folder>
+</Solution>
