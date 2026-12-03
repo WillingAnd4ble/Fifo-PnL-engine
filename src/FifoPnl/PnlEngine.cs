@@ -2,6 +2,7 @@ namespace FifoPnl;
 using System.Collections;
 using System;
 using System.ComponentModel.DataAnnotations;
+using System.Net.Quic;
 
 public class PnlEngine
 {
@@ -23,7 +24,7 @@ public class PnlEngine
         double endingQuantity = 0;
         double averageCost = 0;
         double maxDrawdown = 0;
-        IReadOnlyList<string> Warnings;
+        var warnings = new List<string>();
 
         foreach (var trade in trades)
         {
@@ -35,24 +36,29 @@ public class PnlEngine
             }  
             else
             {
-                var front = queuelots.Peek();
+                
                 double remaining = trade.Quantity;
-                double matched = Math.Min(Math.Abs(front.Qty), Math.Abs(remaining));
+                const double Eps = 1e-9;
+
                 while(remaining != 0 && queuelots.Count > 0)
                 {
-                    if ((endingQuantity * trade.Quantity) < 0)
-                    {
-                        realizedPnl += (queuelots.Peek().Price - trade.Price) * trade.Quantity;
-                        endingQuantity = remaining - front.Qty;
+                    var front = queuelots.Peek();
+                    double matched = Math.Min(Math.Abs(front.Qty), Math.Abs(remaining));
+                    double signedMatched = Math.Sign(trade.Quantity) * matched;
+                   
+                    realizedPnl += (front.Price - trade.Price) * signedMatched;
+                    front.Qty += signedMatched;
+                    remaining -= signedMatched;
+                    endingQuantity += signedMatched;
+                    if (Math.Abs(front.Qty) < Eps) 
                         queuelots.Dequeue();
-
-                    }
+                    
                 }
 
             }
 
         }
-    return new PnlResult(realizedPnl, endingQuantity, averageCost, maxDrawdown, Warnings);
+    return new PnlResult(realizedPnl, endingQuantity, averageCost, maxDrawdown, warnings);
     }
 
 }
