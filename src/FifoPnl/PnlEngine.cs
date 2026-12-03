@@ -1,12 +1,14 @@
 namespace FifoPnl;
 using System.Collections;
 using System;
+using System.ComponentModel.DataAnnotations;
+
 public class PnlEngine
 {
     /// <summary>
     /// Single pass, O(m) time, O(1) extra space beyond the inventory queue.
-    /// Returns FIFO realized P&amp;L, ending inventory + average cost, and max drawdown
-    /// of cumulative realized P&amp;L.
+    /// Returns FIFO realized P&L, ending inventory + average cost, and max drawdown
+    /// of cumulative realized P&L.
     /// </summary>
     /// 
     
@@ -31,34 +33,23 @@ public class PnlEngine
                 queuelots.Enqueue(new Lot {Price = trade.Price, Qty = trade.Quantity });
                 endingQuantity += trade.Quantity;
             }  
-            else if (queuelots.Count() >= 1)
+            else
             {
-                if ((endingQuantity * trade.Quantity) < 0)
+                var front = queuelots.Peek();
+                double remaining = trade.Quantity;
+                double matched = Math.Min(Math.Abs(front.Qty), Math.Abs(remaining));
+                while(remaining != 0 && queuelots.Count > 0)
                 {
-                    if (Math.Abs(queuelots.Peek().Qty) == Math.Abs(trade.Quantity))
+                    if ((endingQuantity * trade.Quantity) < 0)
                     {
                         realizedPnl += (queuelots.Peek().Price - trade.Price) * trade.Quantity;
-                        endingQuantity = Math.Abs(endingQuantity) - Math.Abs(trade.Quantity);
+                        endingQuantity = remaining - front.Qty;
                         queuelots.Dequeue();
-                    }
-                    else if (Math.Abs(queuelots.Peek().Qty) - Math.Abs(trade.Quantity) > 0)
-                    {
-                        realizedPnl += (queuelots.Peek().Price - trade.Price) * trade.Quantity;
-                        double remaining = Math.Abs(queuelots.Peek().Qty) - Math.Abs(trade.Quantity);
-                        queuelots.Peek().Qty -= trade.Quantity;
 
-                    }
-                    else if (queuelots.Peek().Qty - trade.Quantity < 0)
-                    {
-                        realizedPnl += (queuelots.Peek().Price - trade.Price) * trade.Quantity;
-                        queuelots.Enqueue(new Lot {Price = trade.Price, Qty = trade.Quantity + queuelots.Peek().Qty});
-                        queuelots.Dequeue();
-                        
                     }
                 }
 
             }
-            else throw new Exception();
 
         }
     return new PnlResult(realizedPnl, endingQuantity, averageCost, maxDrawdown, Warnings);
