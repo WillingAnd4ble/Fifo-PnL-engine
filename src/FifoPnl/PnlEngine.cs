@@ -23,7 +23,10 @@ public class PnlEngine
         double realizedPnl = 0;
         double endingQuantity = 0;
         double averageCost = 0;
+        double averageCostNumerator = 0;
         double maxDrawdown = 0;
+       
+        const double Eps = 1e-9;
         var warnings = new List<string>();
 
         foreach (var trade in trades)
@@ -38,9 +41,8 @@ public class PnlEngine
             {
                 
                 double remaining = trade.Quantity;
-                const double Eps = 1e-9;
 
-                while(remaining != 0 && queuelots.Count > 0)
+                while(Math.Abs(remaining) > Eps && queuelots.Count > 0)
                 {
                     var front = queuelots.Peek();
                     double matched = Math.Min(Math.Abs(front.Qty), Math.Abs(remaining));
@@ -50,6 +52,7 @@ public class PnlEngine
                     front.Qty += signedMatched;
                     remaining -= signedMatched;
                     endingQuantity += signedMatched;
+                    
                     if (Math.Abs(front.Qty) < Eps) 
                         queuelots.Dequeue();
                     
@@ -58,6 +61,12 @@ public class PnlEngine
             }
 
         }
+        foreach (var lot in queuelots)
+        {
+            averageCostNumerator += lot.Qty * lot.Price; 
+        } 
+        if (Math.Abs(endingQuantity) > Eps) averageCost = averageCostNumerator / endingQuantity; 
+
     return new PnlResult(realizedPnl, endingQuantity, averageCost, maxDrawdown, warnings);
     }
 
